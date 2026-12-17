@@ -7,9 +7,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Per-request registry of URLs genuinely returned by {@code searchWeb} or fetched via {@code fetchPage}.
- */
 public class SourceRegistry {
 
     private final Set<String> rawUrls = ConcurrentHashMap.newKeySet();

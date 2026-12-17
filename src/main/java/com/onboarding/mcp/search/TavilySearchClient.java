@@ -19,10 +19,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
-/**
- * {@link SearchClient} and {@link RenderedPageExtractor} backed by Tavily's {@code /search}
- * and {@code /extract} HTTP APIs.
- */
+
 @Component
 public class TavilySearchClient implements SearchClient, RenderedPageExtractor {
 

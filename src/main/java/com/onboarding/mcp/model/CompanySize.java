@@ -1,8 +1,6 @@
 package com.onboarding.mcp.model;
 
-/**
- * Standardized employee headcount buckets for onboarding selection.
- */
+
 public enum CompanySize {
     SIZE_1_10,
     SIZE_11_50,

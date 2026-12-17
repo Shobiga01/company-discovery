@@ -9,9 +9,7 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
-/**
- * Strongly typed, startup-validated configuration properties under {@code app.*}.
- */
+
 @Validated
 @ConfigurationProperties(prefix = "app")
 public record McpToolsProperties(

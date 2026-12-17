@@ -12,7 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  * Live Gemini connectivity smoke test. Runs automatically when GEMINI_API_KEY is set.
  */
 @SpringBootTest
-@EnabledIfEnvironmentVariable(named = "GEMINI_API_KEY", matches = "^(?!not-configured$).+")
+@EnabledIfEnvironmentVariable(named = "GEMINI_API_KEY", matches = "^(?!not-configured$).*\\S.*")
 class GeminiLiveSmokeTest {
 
     @Autowired

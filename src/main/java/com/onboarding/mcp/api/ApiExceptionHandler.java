@@ -11,9 +11,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-/**
- * Maps input validation, work-email, and rate-limit failures to clean HTTP error responses.
- */
+
 @RestControllerAdvice
 public class ApiExceptionHandler {
 

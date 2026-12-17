@@ -21,9 +21,4 @@ RULES
 7. For every non-null field (and for "products" when non-empty), add an entry in evidence with:
    - field: e.g. "company.name", "company.description", "company.industry", "company.headquartersCountry", "company.companySize", "products"
    - sources: exact URLs you actually received or fetched from searchWeb / fetchPage
-   - confidence:
-     HIGH = explicitly stated on the company's official site or a reputable profile
-     MEDIUM = strongly implied by researched sources
-     LOW = inferred
-8. companySize, companyType, and businessModel are usually inferred; use HIGH only if explicitly stated.
-9. Output valid JSON only matching the schema. No markdown or commentary.
+8. Output valid JSON only matching the schema. No markdown or commentary.

@@ -39,4 +39,13 @@ class DomainResolverTest {
         assertThat(resolver.maskEmail("jane@C1Exchange.com")).isEqualTo("j***@c1exchange.com");
         assertThat(resolver.maskEmail("invalid")).isEqualTo("***");
     }
+
+    @Test
+    void resolvesAndNormalizesRawCorporateDomains() {
+        assertThat(resolver.resolveDomain("  www.C1Exchange.COM. ")).isEqualTo("c1exchange.com");
+        assertThatThrownBy(() -> resolver.resolveDomain("gmail.com"))
+                .isInstanceOf(FreeEmailDomainException.class);
+        assertThatThrownBy(() -> resolver.resolveDomain("not-a-domain"))
+                .isInstanceOf(InvalidEmailException.class);
+    }
 }

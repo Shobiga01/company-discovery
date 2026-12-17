@@ -13,9 +13,7 @@ import java.util.stream.Collectors;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
-/**
- * Extracts, normalizes, and validates corporate domains from work email addresses.
- */
+
 @Component
 public class DomainResolver {
 
@@ -31,9 +29,7 @@ public class DomainResolver {
         this.blockedDomains = loadBlockedDomains();
     }
 
-    /**
-     * Validates an email address, extracts its normalized domain, and rejects personal/disposable providers.
-     */
+   
     public String resolveWorkDomain(String rawEmail) {
         if (rawEmail == null) {
             throw new InvalidEmailException("Email address is required");
@@ -58,21 +54,30 @@ public class DomainResolver {
             throw new InvalidEmailException("Email local part is invalid");
         }
 
-        String domain = normalizeDomain(trimmed.substring(atIndex + 1));
-        if (!DOMAIN_PATTERN.matcher(domain).matches()) {
-            throw new InvalidEmailException("Email domain is invalid");
-        }
-
-        if (blockedDomains.contains(domain)) {
-            throw new FreeEmailDomainException(domain);
-        }
+        String domain = resolveDomain(trimmed.substring(atIndex + 1));
 
         return domain;
     }
 
-    /**
-     * Masks the local part of an email address for PII-safe operational logging.
-     */
+ 
+    public String resolveDomain(String rawDomain) {
+        if (rawDomain == null || rawDomain.isBlank()) {
+            throw new InvalidEmailException("Domain is required");
+        }
+        String domain = normalizeDomain(rawDomain);
+        if (domain.startsWith("www.")) {
+            domain = domain.substring(4);
+        }
+        if (!DOMAIN_PATTERN.matcher(domain).matches()) {
+            throw new InvalidEmailException("Domain format is invalid");
+        }
+        if (blockedDomains.contains(domain)) {
+            throw new FreeEmailDomainException(domain);
+        }
+        return domain;
+    }
+
+  
     public String maskEmail(String rawEmail) {
         if (rawEmail == null || rawEmail.isBlank()) {
             return "***";

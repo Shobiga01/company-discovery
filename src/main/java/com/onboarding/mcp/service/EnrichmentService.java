@@ -11,9 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-/**
- * Coordinates domain resolution, Caffeine caching, Gemini tool-based research, and output validation.
- */
+
 @Service
 public class EnrichmentService {
 
@@ -42,13 +40,19 @@ public class EnrichmentService {
         this.configuredModel = configuredModel;
     }
 
-    /**
-     * Resolves a corporate domain from {@code email}, serves cached results if available,
-     * and delegates to {@link CompanyResearcher} on cache miss.
-     */
+  
     public EnrichResponse enrich(String email) {
         String domain = domainResolver.resolveWorkDomain(email);
-        String maskedEmail = domainResolver.maskEmail(email);
+        return enrichNormalizedDomain(domain, domainResolver.maskEmail(email));
+    }
+
+   
+    public EnrichResponse enrichByDomain(String rawDomain) {
+        String domain = domainResolver.resolveDomain(rawDomain);
+        return enrichNormalizedDomain(domain, "-");
+    }
+
+    private EnrichResponse enrichNormalizedDomain(String domain, String maskedEmail) {
         String promptVersion = properties.prompts().version();
         String providerId = researcher.id();
 

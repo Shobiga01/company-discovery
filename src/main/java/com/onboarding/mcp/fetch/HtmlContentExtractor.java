@@ -17,9 +17,7 @@ import org.jsoup.nodes.Element;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-/**
- * Extracts structured metadata, JSON-LD blocks, cleaned text, and high-signal same-domain links from HTML.
- */
+
 @Component
 public class HtmlContentExtractor {
 
@@ -48,9 +46,7 @@ public class HtmlContentExtractor {
         this.maxInternalLinks = maxInternalLinks;
     }
 
-    /**
-     * Parses HTML into a sanitized {@link PageContent} with JSON-LD, cleaned text, and ranked internal links.
-     */
+  
     public PageContent extract(String requestedUrl, String finalUrl, int statusCode, String html) {
         Document doc = Jsoup.parse(html != null ? html : "", finalUrl);
 
@@ -59,7 +55,7 @@ public class HtmlContentExtractor {
         List<String> jsonLdBlocks = extractJsonLd(doc);
         List<InternalLink> internalLinks = extractInternalLinks(doc, finalUrl);
 
-        // Remove boilerplate and executable tags after extracting metadata and nav links.
+
         doc.select("script, style, noscript, svg, iframe, form, nav, footer").remove();
 
         String mainText = extractMainText(doc);

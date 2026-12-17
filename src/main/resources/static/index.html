@@ -13,7 +13,7 @@
             <div class="brand-badge" aria-hidden="true">CD</div>
             <div>
                 <h1>Company Discovery Chat</h1>
-                <p class="subtitle">Test <code>POST /api/enrich</code>, LLM prompts/flow, and Streamable <code>/mcp</code> tools</p>
+                <p class="subtitle">Test <code>POST /api/enrich</code> and Streamable <code>/mcp</code> tools</p>
             </div>
         </div>
         <div class="topbar-actions">
@@ -54,38 +54,12 @@
 
         <aside id="inspectorPane" class="inspector-pane" aria-label="Inspector and MCP Tools">
             <div class="inspector-tabs" role="tablist">
-                <button type="button" class="tab-btn active" data-tab="flow">LLM Flow &amp; Prompts</button>
-                <button type="button" class="tab-btn" data-tab="json">Response JSON</button>
+                <button type="button" class="tab-btn active" data-tab="json">Response JSON</button>
                 <button type="button" class="tab-btn" data-tab="evidence">Evidence</button>
                 <button type="button" class="tab-btn" data-tab="mcp">MCP Tools</button>
             </div>
 
-            <div id="tab-flow" class="tab-panel active">
-                <div class="panel-header">
-                    <span id="traceSummary" class="muted">Run an email query to inspect the LLM prompts, tool loop, and raw output.</span>
-                    <button id="refreshTraceBtn" type="button" class="btn btn-small btn-secondary">Load Latest</button>
-                </div>
-                <div id="traceContainer" class="trace-container">
-                    <div class="trace-block">
-                        <h3>Pipeline Flow</h3>
-                        <div class="flow-steps">
-                            <span class="badge badge-neutral">1. DomainResolver</span>
-                            <span class="flow-arrow">&rarr;</span>
-                            <span class="badge badge-neutral">2. Caffeine Cache</span>
-                            <span class="flow-arrow">&rarr;</span>
-                            <span class="badge badge-neutral">3. System + User Prompts</span>
-                            <span class="flow-arrow">&rarr;</span>
-                            <span class="badge badge-neutral">4. Gemini Tool Loop</span>
-                            <span class="flow-arrow">&rarr;</span>
-                            <span class="badge badge-neutral">5. JSON Parse / Repair</span>
-                            <span class="flow-arrow">&rarr;</span>
-                            <span class="badge badge-neutral">6. EnrichmentValidator</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div id="tab-json" class="tab-panel">
+            <div id="tab-json" class="tab-panel active">
                 <div class="panel-header">
                     <span id="jsonMetaSummary" class="muted">No enrichment request run yet.</span>
                     <button id="copyJsonBtn" type="button" class="btn btn-small btn-secondary" disabled>Copy</button>
@@ -111,9 +85,8 @@
                     <form id="mcpToolForm" class="mcp-form">
                         <label class="field-label" for="mcpToolSelect">Tool</label>
                         <select id="mcpToolSelect">
-                            <option value="resolveWorkDomain">resolveWorkDomain(email)</option>
-                            <option value="searchWeb">searchWeb(query, maxResults)</option>
-                            <option value="fetchPage">fetchPage(url)</option>
+                            <option value="enrichCompany">enrichCompany(email)</option>
+                            <option value="enrichCompanyByDomain">enrichCompanyByDomain(domain)</option>
                         </select>
 
                         <div id="mcpArgFields" class="mcp-arg-fields"></div>

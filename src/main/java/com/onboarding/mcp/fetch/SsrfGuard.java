@@ -10,9 +10,7 @@ import java.util.Set;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-/**
- * Validates target URLs and resolved IP addresses to prevent Server-Side Request Forgery (SSRF).
- */
+
 @Component
 public class SsrfGuard {
 
@@ -39,9 +37,7 @@ public class SsrfGuard {
         this.dnsResolver = dnsResolver;
     }
 
-    /**
-     * Validates scheme, hostname, port, and every DNS-resolved IP address for {@code rawUrl}.
-     */
+  
     public URI validateAndNormalize(String rawUrl) {
         if (rawUrl == null || rawUrl.isBlank()) {
             throw new FetchException("URL must not be blank");

@@ -1,6 +1,6 @@
 package com.onboarding.mcp.config;
 
-import com.onboarding.mcp.model.EnrichmentResult;
+import com.onboarding.mcp.research.LlmEnrichmentOutput;
 import java.util.List;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
@@ -16,10 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
-/**
- * Configures Spring AI {@link ChatClient} with {@link SimpleLoggerAdvisor},
- * {@link StructuredOutputValidationAdvisor}, and externalized prompt {@link Resource}s.
- */
+
 @Configuration
 public class AiConfig {
 
@@ -51,7 +48,7 @@ public class AiConfig {
 
     private String buildNullableCompanySchema() {
         JsonMapper mapper = JacksonUtils.getDefaultJsonMapper();
-        ObjectNode root = (ObjectNode) mapper.readTree(JsonSchemaGenerator.generateForType(EnrichmentResult.class));
+        ObjectNode root = (ObjectNode) mapper.readTree(JsonSchemaGenerator.generateForType(LlmEnrichmentOutput.class));
         JsonNode companyProps = root.path("properties").path("company").path("properties");
         if (companyProps instanceof ObjectNode propsObj) {
             for (String field : List.copyOf(propsObj.propertyNames())) {

@@ -2,9 +2,6 @@ package com.onboarding.mcp.model;
 
 import java.util.List;
 
-/**
- * Structured company profile extracted during domain enrichment.
- */
 public record CompanyInfo(
         String name,
         String domain,

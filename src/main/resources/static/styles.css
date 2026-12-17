@@ -363,6 +363,12 @@ code {
     text-decoration: underline;
 }
 
+.source-pill.unverified {
+    color: var(--warn);
+    background: var(--warn-soft);
+    border: 1px solid var(--warn-border);
+}
+
 .products-list {
     display: flex;
     flex-direction: column;
@@ -596,56 +602,20 @@ code {
     min-height: 220px;
 }
 
-.code-box.compact {
-    max-height: 240px;
-}
-
-.evidence-list,
-.trace-container {
+.evidence-list {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
 }
 
-.evidence-item,
-.trace-block {
+.evidence-item {
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 11px;
+    padding: 10px;
     background: var(--surface-alt);
     display: flex;
     flex-direction: column;
-    gap: 8px;
-}
-
-.trace-block h3 {
-    margin: 0;
-    font-size: 0.85rem;
-    font-weight: 650;
-    color: #e2e8f0;
-}
-
-.flow-steps {
-    display: flex;
-    flex-wrap: wrap;
     gap: 6px;
-    align-items: center;
-}
-
-.flow-arrow {
-    color: var(--muted);
-    font-size: 0.8rem;
-}
-
-.tool-step {
-    border: 1px solid var(--border-strong);
-    border-radius: 8px;
-    padding: 9px;
-    background: var(--surface-input);
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    font-size: 0.8rem;
 }
 
 .mcp-controls {

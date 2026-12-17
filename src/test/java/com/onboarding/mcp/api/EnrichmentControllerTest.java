@@ -12,7 +12,6 @@ import com.onboarding.mcp.model.BusinessModel;
 import com.onboarding.mcp.model.CompanyInfo;
 import com.onboarding.mcp.model.CompanySize;
 import com.onboarding.mcp.model.CompanyType;
-import com.onboarding.mcp.model.Confidence;
 import com.onboarding.mcp.model.FieldEvidence;
 import com.onboarding.mcp.model.Industry;
 import com.onboarding.mcp.model.Product;
@@ -53,7 +52,7 @@ class EnrichmentControllerTest {
                         BusinessModel.B2B
                 ),
                 List.of(new Product("AI Campaign Builder", "Creates campaigns.", ProductType.PRODUCT)),
-                List.of(new FieldEvidence("company.description", List.of("https://c1exchange.com"), Confidence.HIGH)),
+                List.of(new FieldEvidence("company.description", List.of("https://c1exchange.com"))),
                 new EnrichmentMeta("gemini-tools", "gemini-2.5-flash", "v1", false)
         );
         given(enrichmentService.enrich("jane@c1exchange.com")).willReturn(response);

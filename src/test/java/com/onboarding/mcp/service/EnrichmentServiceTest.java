@@ -14,7 +14,6 @@ import com.onboarding.mcp.model.BusinessModel;
 import com.onboarding.mcp.model.CompanyInfo;
 import com.onboarding.mcp.model.CompanySize;
 import com.onboarding.mcp.model.CompanyType;
-import com.onboarding.mcp.model.Confidence;
 import com.onboarding.mcp.model.EnrichmentResult;
 import com.onboarding.mcp.model.FieldEvidence;
 import com.onboarding.mcp.model.Industry;
@@ -61,7 +60,7 @@ class EnrichmentServiceTest {
                         BusinessModel.B2B
                 ),
                 List.of(new Product("AI Campaign Builder", "Automates ad campaigns.", ProductType.PRODUCT)),
-                List.of(new FieldEvidence("company.description", List.of("https://c1exchange.com"), Confidence.HIGH))
+                List.of(new FieldEvidence("company.description", List.of("https://c1exchange.com")))
         );
         when(researcher.research("c1exchange.com")).thenReturn(sample);
 
@@ -78,6 +77,8 @@ class EnrichmentServiceTest {
 
         assertThat(second.meta().cached()).isTrue();
         assertThat(second.company().name()).isEqualTo("C1X, Inc.");
+        EnrichResponse byDomain = service.enrichByDomain("C1EXCHANGE.COM");
+        assertThat(byDomain.meta().cached()).isTrue();
         verify(researcher, times(1)).research("c1exchange.com");
     }
 

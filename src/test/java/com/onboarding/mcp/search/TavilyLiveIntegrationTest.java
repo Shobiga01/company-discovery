@@ -13,7 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  * Live Tavily connectivity test. Runs automatically when TAVILY_API_KEY is set.
  */
 @SpringBootTest
-@EnabledIfEnvironmentVariable(named = "TAVILY_API_KEY", matches = "^(?!not-configured$).+")
+@EnabledIfEnvironmentVariable(named = "TAVILY_API_KEY", matches = "^(?!not-configured$).*\\S.*")
 class TavilyLiveIntegrationTest {
 
     @Autowired

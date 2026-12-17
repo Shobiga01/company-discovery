@@ -77,9 +77,6 @@
     const jsonMetaSummary = document.getElementById("jsonMetaSummary");
     const copyJsonBtn = document.getElementById("copyJsonBtn");
     const evidenceTableContainer = document.getElementById("evidenceTableContainer");
-    const traceSummary = document.getElementById("traceSummary");
-    const traceContainer = document.getElementById("traceContainer");
-    const refreshTraceBtn = document.getElementById("refreshTraceBtn");
 
     const mcpConnectBtn = document.getElementById("mcpConnectBtn");
     const mcpSessionBadge = document.getElementById("mcpSessionBadge");
@@ -163,16 +160,6 @@
         };
     }
 
-    function buildEvidenceLookup(evidenceList) {
-        const map = new Map();
-        (evidenceList || []).forEach((item) => {
-            if (item && item.field) {
-                map.set(item.field, item);
-            }
-        });
-        return map;
-    }
-
     function safeHttpUrl(raw) {
         try {
             const u = new URL(raw);
@@ -180,6 +167,40 @@
         } catch {
             return null;
         }
+    }
+
+    function appendSourcePills(container, ev, fullUrl = false) {
+        if (!ev) return false;
+        const verified = Array.isArray(ev.sources) ? ev.sources : [];
+        const unverified = Array.isArray(ev.unverifiedSources) ? ev.unverifiedSources : [];
+        if (verified.length === 0 && unverified.length === 0) return false;
+
+        const links = createEl("div", "source-links");
+        verified.forEach((src) => {
+            const safe = safeHttpUrl(src);
+            if (!safe) return;
+            const a = createEl("a", "source-pill", fullUrl ? src : src.replace(/^https?:\/\//, ""));
+            a.href = safe;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.title = `Verified source: ${safe}`;
+            links.appendChild(a);
+        });
+        unverified.forEach((src) => {
+            const safe = safeHttpUrl(src);
+            if (!safe) return;
+            const label = (fullUrl ? src : src.replace(/^https?:\/\//, "")) + " (unverified)";
+            const a = createEl("a", "source-pill unverified", label);
+            a.href = safe;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.title = `Unverified LLM citation (not observed in searchWeb/fetchPage): ${safe}`;
+            links.appendChild(a);
+        });
+
+        if (links.childElementCount === 0) return false;
+        container.appendChild(links);
+        return true;
     }
 
     function createFieldControl(spec, value) {
@@ -216,91 +237,30 @@
 
     function renderProfileCard(data) {
         const company = data.company || {};
-        const evidenceMap = buildEvidenceLookup(data.evidence);
 
         const row = createEl("div", "message-row bot");
         const avatar = createEl("div", "avatar bot", "AI");
         const card = createEl("div", "profile-card");
 
-        const highFields = [];
-        const reviewFields = [];
+        const companySection = createEl("div");
+        const companyHeader = createEl("div", "card-section-header");
+        companyHeader.appendChild(createEl("h2", "", "Company Profile"));
+        companySection.appendChild(companyHeader);
 
+        const grid = createEl("div", "fields-grid");
         FIELD_SPECS.forEach((spec) => {
-            const ev = evidenceMap.get(spec.evidenceField);
             const rawVal = company[spec.key];
-            const hasVal = Array.isArray(rawVal) ? rawVal.length > 0 : Boolean(rawVal && String(rawVal).trim());
-            const confidence = ev ? ev.confidence : null;
-            if (confidence === "HIGH" && hasVal) {
-                highFields.push({ spec, ev, rawVal });
-            } else {
-                reviewFields.push({ spec, ev, rawVal, confidence });
-            }
+            const group = createEl("div", `field-group${spec.fullWidth ? " full-width" : ""}`);
+            const top = createEl("div", "field-top");
+            top.appendChild(createEl("span", "field-label", spec.label));
+            group.appendChild(top);
+
+            group.appendChild(createFieldControl(spec, rawVal));
+
+            grid.appendChild(group);
         });
-
-        function buildFieldsSection(title, badgeText, badgeCls, items, isReview) {
-            const sec = createEl("div");
-            const header = createEl("div", "card-section-header");
-            header.appendChild(createEl("h2", "", title));
-            header.appendChild(createEl("span", `badge ${badgeCls}`, badgeText));
-            sec.appendChild(header);
-
-            if (items.length === 0) {
-                sec.appendChild(createEl("p", "muted", isReview
-                    ? "All fields had high-confidence evidence."
-                    : "No high-confidence fields found; please fill in the details below."));
-                return sec;
-            }
-
-            const grid = createEl("div", "fields-grid");
-            items.forEach(({ spec, ev, rawVal, confidence }) => {
-                const group = createEl("div", `field-group${spec.fullWidth ? " full-width" : ""}${isReview ? " needs-review" : ""}`);
-                const top = createEl("div", "field-top");
-                top.appendChild(createEl("span", "field-label", spec.label));
-                const confLabel = confidence || "UNVERIFIED";
-                const confCls = confLabel === "HIGH" ? "badge-high" : "badge-warn";
-                top.appendChild(createEl("span", `badge ${confCls}`, confLabel));
-                group.appendChild(top);
-
-                group.appendChild(createFieldControl(spec, rawVal));
-
-                if (ev && ev.sources && ev.sources.length > 0) {
-                    const links = createEl("div", "source-links");
-                    ev.sources.forEach((src) => {
-                        const safe = safeHttpUrl(src);
-                        if (!safe) return;
-                        const a = createEl("a", "source-pill", src.replace(/^https?:\/\//, ""));
-                        a.href = safe;
-                        a.target = "_blank";
-                        a.rel = "noopener noreferrer";
-                        a.title = safe;
-                        links.appendChild(a);
-                    });
-                    if (links.childElementCount > 0) {
-                        group.appendChild(links);
-                    }
-                }
-
-                grid.appendChild(group);
-            });
-            sec.appendChild(grid);
-            return sec;
-        }
-
-        card.appendChild(buildFieldsSection(
-            "From your site",
-            `${highFields.length} HIGH confidence`,
-            "badge-high",
-            highFields,
-            false
-        ));
-
-        card.appendChild(buildFieldsSection(
-            "Worth a second look",
-            `${reviewFields.length} to review`,
-            "badge-warn",
-            reviewFields,
-            true
-        ));
+        companySection.appendChild(grid);
+        card.appendChild(companySection);
 
         // Products & Services section
         const prodSection = createEl("div");
@@ -312,22 +272,6 @@
         prodSection.appendChild(prodHeader);
 
         const prodList = createEl("div", "products-list");
-        const prodEv = evidenceMap.get("products");
-        if (prodEv && prodEv.sources && prodEv.sources.length > 0) {
-            const links = createEl("div", "source-links");
-            prodEv.sources.forEach((src) => {
-                const safe = safeHttpUrl(src);
-                if (!safe) return;
-                const a = createEl("a", "source-pill", src.replace(/^https?:\/\//, ""));
-                a.href = safe;
-                a.target = "_blank";
-                a.rel = "noopener noreferrer";
-                links.appendChild(a);
-            });
-            if (links.childElementCount > 0) {
-                prodSection.appendChild(links);
-            }
-        }
 
         function addProductRow(prod = { name: "", description: "", type: "PRODUCT" }) {
             const item = createEl("div", "product-item");
@@ -445,128 +389,20 @@
             const box = createEl("div", "evidence-item");
             const top = createEl("div", "field-top");
             top.appendChild(createEl("strong", "", ev.field));
-            top.appendChild(createEl("span", `badge ${ev.confidence === "HIGH" ? "badge-high" : "badge-warn"}`, ev.confidence || "UNKNOWN"));
+            const srcCount = Array.isArray(ev.sources) ? ev.sources.length : 0;
+            const unverifiedCount = Array.isArray(ev.unverifiedSources) ? ev.unverifiedSources.length : 0;
+            const badgeText = unverifiedCount > 0
+                ? `${srcCount} verified, ${unverifiedCount} unverified`
+                : `${srcCount} source${srcCount === 1 ? "" : "s"}`;
+            const badgeCls = unverifiedCount > 0 ? "badge-warn" : (srcCount > 0 ? "badge-high" : "badge-neutral");
+            top.appendChild(createEl("span", `badge ${badgeCls}`, badgeText));
             box.appendChild(top);
 
-            if (ev.sources && ev.sources.length > 0) {
-                const links = createEl("div", "source-links");
-                ev.sources.forEach((src) => {
-                    const safe = safeHttpUrl(src);
-                    if (!safe) return;
-                    const a = createEl("a", "source-pill", src);
-                    a.href = safe;
-                    a.target = "_blank";
-                    a.rel = "noopener noreferrer";
-                    links.appendChild(a);
-                });
-                box.appendChild(links);
-            } else {
+            if (!appendSourcePills(box, ev, true)) {
                 box.appendChild(createEl("span", "muted", "No source URLs"));
             }
             evidenceTableContainer.appendChild(box);
         });
-    }
-
-    function renderTrace(trace, wasCached) {
-        traceContainer.innerHTML = "";
-        if (!trace) {
-            traceSummary.textContent = "No LLM trace recorded yet (or run came from pre-existing cache).";
-            return;
-        }
-
-        const toolCount = Array.isArray(trace.toolCalls) ? trace.toolCalls.length : 0;
-        const verifiedCount = Array.isArray(trace.verifiedUrls) ? trace.verifiedUrls.length : 0;
-        traceSummary.textContent = `Domain: ${trace.domain} | LLM latency: ${trace.latencyMs} ms | Tool calls: ${toolCount} | Verified URLs: ${verifiedCount}${wasCached ? " (served from cache; showing last research trace)" : ""}`;
-
-        // 1. Flow overview
-        const flowBlock = createEl("div", "trace-block");
-        flowBlock.appendChild(createEl("h3", "", "1. Execution Flow"));
-        const steps = createEl("div", "flow-steps");
-        const stepLabels = [
-            `Domain: ${trace.domain}`,
-            wasCached ? "Cache HIT" : "Cache MISS",
-            "Rendered system.v1.st + user.v1.st",
-            `${toolCount} Tool Call(s)`,
-            trace.repairPrompt ? "JSON Repaired" : "JSON Parsed",
-            `Validated (${verifiedCount} URLs)`
-        ];
-        stepLabels.forEach((lbl, idx) => {
-            if (idx > 0) steps.appendChild(createEl("span", "flow-arrow", "→"));
-            steps.appendChild(createEl("span", `badge ${idx === 1 && wasCached ? "badge-high" : "badge-primary"}`, lbl));
-        });
-        flowBlock.appendChild(steps);
-        traceContainer.appendChild(flowBlock);
-
-        // 2. System prompt
-        const sysBlock = createEl("div", "trace-block");
-        sysBlock.appendChild(createEl("h3", "", "2. Input to LLM — System Prompt (system.v1.st)"));
-        sysBlock.appendChild(createEl("pre", "code-box compact", trace.systemPrompt || "(empty — GEMINI_API_KEY not configured)"));
-        traceContainer.appendChild(sysBlock);
-
-        // 3. User prompt + JSON schema format
-        const userBlock = createEl("div", "trace-block");
-        userBlock.appendChild(createEl("h3", "", "3. Input to LLM — User Prompt + Schema Format (user.v1.st)"));
-        userBlock.appendChild(createEl("pre", "code-box compact", trace.userPrompt || "(empty)"));
-        traceContainer.appendChild(userBlock);
-
-        // 4. Tool calls
-        const toolsBlock = createEl("div", "trace-block");
-        toolsBlock.appendChild(createEl("h3", "", `4. Tool Loop (${toolCount} call(s))`));
-        if (toolCount === 0) {
-            toolsBlock.appendChild(createEl("span", "muted", "No tool calls recorded."));
-        } else {
-            trace.toolCalls.forEach((tc) => {
-                const item = createEl("div", "tool-step");
-                const top = createEl("div", "field-top");
-                top.appendChild(createEl("strong", "", `#${tc.sequence} ${tc.toolName}`));
-                top.appendChild(createEl("span", "badge badge-neutral", `${tc.latencyMs} ms`));
-                item.appendChild(top);
-                item.appendChild(createEl("div", "muted", `Args: ${tc.arguments}`));
-                item.appendChild(createEl("div", "", `Result: ${tc.resultSummary}`));
-                if (tc.urlsRecorded && tc.urlsRecorded.length > 0) {
-                    const links = createEl("div", "source-links");
-                    tc.urlsRecorded.forEach((u) => {
-                        const safe = safeHttpUrl(u);
-                        if (!safe) return;
-                        const a = createEl("a", "source-pill", u.replace(/^https?:\/\//, ""));
-                        a.href = safe;
-                        a.target = "_blank";
-                        a.rel = "noopener noreferrer";
-                        links.appendChild(a);
-                    });
-                    item.appendChild(links);
-                }
-                toolsBlock.appendChild(item);
-            });
-        }
-        traceContainer.appendChild(toolsBlock);
-
-        // 5. Raw LLM Output
-        const rawBlock = createEl("div", "trace-block");
-        rawBlock.appendChild(createEl("h3", "", "5. Raw Output from LLM (before EnrichmentValidator)"));
-        rawBlock.appendChild(createEl("pre", "code-box compact", trace.rawLlmOutput || "(empty)"));
-        if (trace.repairPrompt) {
-            rawBlock.appendChild(createEl("h3", "", "5b. JSON Repair Prompt & Repaired Output"));
-            rawBlock.appendChild(createEl("pre", "code-box compact", trace.repairedRawOutput || "(empty)"));
-        }
-        traceContainer.appendChild(rawBlock);
-    }
-
-    async function loadTrace(domain, wasCached) {
-        try {
-            const url = domain
-                ? `${API_BASE}/api/traces/latest?domain=${encodeURIComponent(domain)}`
-                : `${API_BASE}/api/traces/latest`;
-            const resp = await fetch(url);
-            if (!resp.ok) {
-                renderTrace(null, wasCached);
-                return;
-            }
-            const trace = await resp.json();
-            renderTrace(trace, wasCached);
-        } catch {
-            renderTrace(null, wasCached);
-        }
     }
 
     async function handleEmailSubmit(rawEmail) {
@@ -605,7 +441,6 @@
 
             updateInspector(payload);
             const meta = payload.meta || {};
-            loadTrace(payload.domain, Boolean(meta.cached));
             const hasCompany = payload.company && (payload.company.name || payload.company.description);
             const summaryText = hasCompany
                 ? `Found profile details for ${payload.company.name || payload.domain}. Review the extracted fields below before confirming.`
@@ -634,37 +469,20 @@
         const tool = mcpToolSelect.value;
         mcpArgFields.innerHTML = "";
 
-        if (tool === "resolveWorkDomain") {
+        if (tool === "enrichCompany") {
             const input = createEl("input");
             input.type = "text";
             input.id = "mcpArgEmail";
             input.placeholder = "email (e.g. jane@c1exchange.com)";
             input.value = "jane@c1exchange.com";
             mcpArgFields.appendChild(input);
-        } else if (tool === "searchWeb") {
-            const q = createEl("input");
-            q.type = "text";
-            q.id = "mcpArgQuery";
-            q.placeholder = "query (e.g. c1exchange.com products)";
-            q.value = "c1exchange.com products";
-
-            const max = createEl("input");
-            max.type = "number";
-            max.id = "mcpArgMax";
-            max.min = "1";
-            max.max = "10";
-            max.value = "3";
-            max.placeholder = "maxResults (1-10)";
-
-            mcpArgFields.appendChild(q);
-            mcpArgFields.appendChild(max);
-        } else if (tool === "fetchPage") {
-            const url = createEl("input");
-            url.type = "text";
-            url.id = "mcpArgUrl";
-            url.placeholder = "https://c1exchange.com/about";
-            url.value = "https://c1exchange.com";
-            mcpArgFields.appendChild(url);
+        } else if (tool === "enrichCompanyByDomain") {
+            const input = createEl("input");
+            input.type = "text";
+            input.id = "mcpArgDomain";
+            input.placeholder = "domain (e.g. c1exchange.com)";
+            input.value = "c1exchange.com";
+            mcpArgFields.appendChild(input);
         }
     }
 
@@ -756,10 +574,6 @@
         toggleInspectorBtn.textContent = hidden ? "Show Inspector" : "Hide Inspector";
     });
 
-    refreshTraceBtn.addEventListener("click", () => {
-        loadTrace(null, false);
-    });
-
     copyJsonBtn.addEventListener("click", async () => {
         if (!lastJsonText) return;
         await navigator.clipboard.writeText(lastJsonText);
@@ -804,15 +618,10 @@
         mcpRunBtn.disabled = true;
         const tool = mcpToolSelect.value;
         let args = {};
-        if (tool === "resolveWorkDomain") {
+        if (tool === "enrichCompany") {
             args = { email: document.getElementById("mcpArgEmail").value.trim() };
-        } else if (tool === "searchWeb") {
-            args = {
-                query: document.getElementById("mcpArgQuery").value.trim(),
-                maxResults: Number(document.getElementById("mcpArgMax").value || 5)
-            };
-        } else if (tool === "fetchPage") {
-            args = { url: document.getElementById("mcpArgUrl").value.trim() };
+        } else if (tool === "enrichCompanyByDomain") {
+            args = { domain: document.getElementById("mcpArgDomain").value.trim() };
         }
 
         mcpOutput.textContent = `Calling ${tool}...`;

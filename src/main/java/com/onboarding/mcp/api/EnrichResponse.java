@@ -6,9 +6,7 @@ import com.onboarding.mcp.model.FieldEvidence;
 import com.onboarding.mcp.model.Product;
 import java.util.List;
 
-/**
- * API response returned by {@code POST /api/enrich}.
- */
+
 public record EnrichResponse(
         String domain,
         CompanyInfo company,

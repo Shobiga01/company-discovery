@@ -6,7 +6,6 @@ import com.onboarding.mcp.model.BusinessModel;
 import com.onboarding.mcp.model.CompanyInfo;
 import com.onboarding.mcp.model.CompanySize;
 import com.onboarding.mcp.model.CompanyType;
-import com.onboarding.mcp.model.Confidence;
 import com.onboarding.mcp.model.EnrichmentResult;
 import com.onboarding.mcp.model.FieldEvidence;
 import com.onboarding.mcp.model.Industry;
@@ -33,7 +32,7 @@ class EnrichmentValidatorTest {
                         CompanyType.SAAS, CompanySize.SIZE_11_50, BusinessModel.B2B
                 ),
                 List.of(new Product("Widget", "A widget product.", ProductType.PRODUCT)),
-                List.of(new FieldEvidence("company.name", List.of("https://othercompany.com"), Confidence.HIGH))
+                List.of(new FieldEvidence("company.name", List.of("https://othercompany.com")))
         );
 
         SourceRegistry registry = new SourceRegistry();
@@ -79,7 +78,7 @@ class EnrichmentValidatorTest {
     }
 
     @Test
-    void filtersUnverifiedUrlsAgainstSourceRegistryAndDowngradesConfidence() {
+    void filtersUnverifiedUrlsAgainstSourceRegistry() {
         SourceRegistry registry = new SourceRegistry();
         registry.recordUrl("https://www.c1exchange.com/");
 
@@ -89,13 +88,11 @@ class EnrichmentValidatorTest {
                 List.of(
                         new FieldEvidence(
                                 "company.description",
-                                List.of("https://c1exchange.com", "https://invented.example.com/fake", "javascript:alert(1)"),
-                                Confidence.HIGH
+                                List.of("https://c1exchange.com", "https://invented.example.com/fake", "javascript:alert(1)")
                         ),
                         new FieldEvidence(
                                 "company.companySize",
-                                List.of("https://unvisited-linkedin.com/c1x"),
-                                Confidence.HIGH
+                                List.of("https://unvisited-linkedin.com/c1x")
                         )
                 )
         );
@@ -104,10 +101,11 @@ class EnrichmentValidatorTest {
 
         assertThat(validated.evidence()).hasSize(2);
         assertThat(validated.evidence().get(0).sources()).containsExactly("https://c1exchange.com");
-        assertThat(validated.evidence().get(0).confidence()).isEqualTo(Confidence.HIGH);
-
+        assertThat(validated.evidence().get(0).unverifiedSources())
+                .containsExactly("https://invented.example.com/fake");
         assertThat(validated.evidence().get(1).sources()).isEmpty();
-        assertThat(validated.evidence().get(1).confidence()).isEqualTo(Confidence.LOW);
+        assertThat(validated.evidence().get(1).unverifiedSources())
+                .containsExactly("https://unvisited-linkedin.com/c1x");
     }
 
     @Test

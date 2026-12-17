@@ -1,7 +1,6 @@
 package com.onboarding.mcp.service;
 
 import com.onboarding.mcp.model.CompanyInfo;
-import com.onboarding.mcp.model.Confidence;
 import com.onboarding.mcp.model.EnrichmentResult;
 import com.onboarding.mcp.model.FieldEvidence;
 import com.onboarding.mcp.model.Product;
@@ -18,10 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-/**
- * Applies post-LLM output guardrails: domain ownership verification, text/length hygiene,
- * product deduplication and capping, and evidence URL verification against {@link SourceRegistry}.
- */
+
 @Component
 public class EnrichmentValidator {
 
@@ -38,18 +34,12 @@ public class EnrichmentValidator {
             "n/a", "na", "none", "null", "unknown", "not available", "not specified", "tbd", "-"
     );
 
-    /**
-     * Validates structural, domain, and product guardrails without re-filtering evidence
-     * against a per-request {@link SourceRegistry}.
-     */
+  
     public EnrichmentResult validate(String expectedDomain, EnrichmentResult raw) {
         return validate(expectedDomain, raw, null);
     }
 
-    /**
-     * Validates all output guardrails including strict evidence URL verification against
-     * {@code sourceRegistry} (when non-null).
-     */
+   
     public EnrichmentResult validate(
             String expectedDomain,
             EnrichmentResult raw,
@@ -171,12 +161,14 @@ public class EnrichmentValidator {
                 continue;
             }
 
-            List<String> validSources = filterSources(entry.sources(), sourceRegistry);
-            Confidence confidence = resolveConfidence(entry.confidence(), validSources);
+            Set<String> validSources = new LinkedHashSet<>();
+            Set<String> unverifiedSources = new LinkedHashSet<>();
+            partitionSources(entry.sources(), sourceRegistry, validSources, unverifiedSources);
+            partitionUnverified(entry.unverifiedSources(), sourceRegistry, validSources, unverifiedSources);
 
             mergedByField.merge(
                     field,
-                    new FieldEvidence(field, validSources, confidence),
+                    new FieldEvidence(field, List.copyOf(validSources), List.copyOf(unverifiedSources)),
                     this::mergeEvidence
             );
         }
@@ -186,43 +178,58 @@ public class EnrichmentValidator {
     private FieldEvidence mergeEvidence(FieldEvidence existing, FieldEvidence incoming) {
         Set<String> combinedSources = new LinkedHashSet<>(existing.sources());
         combinedSources.addAll(incoming.sources());
-        List<String> sourceList = List.copyOf(combinedSources);
-
-        Confidence highest = highestConfidence(existing.confidence(), incoming.confidence());
-        return new FieldEvidence(existing.field(), sourceList, resolveConfidence(highest, sourceList));
+        Set<String> combinedUnverified = new LinkedHashSet<>(existing.unverifiedSources());
+        combinedUnverified.addAll(incoming.unverifiedSources());
+        combinedUnverified.removeAll(combinedSources);
+        return new FieldEvidence(
+                existing.field(),
+                List.copyOf(combinedSources),
+                List.copyOf(combinedUnverified)
+        );
     }
 
-    private List<String> filterSources(List<String> rawSources, SourceRegistry sourceRegistry) {
+    private void partitionSources(
+            List<String> rawSources,
+            SourceRegistry sourceRegistry,
+            Set<String> valid,
+            Set<String> unverified
+    ) {
         if (rawSources == null || rawSources.isEmpty()) {
-            return List.of();
+            return;
         }
-        Set<String> valid = new LinkedHashSet<>();
         for (String url : rawSources) {
             if (SourceRegistry.canonicalize(url) == null) {
                 continue;
             }
-            if (sourceRegistry == null || sourceRegistry.isVerified(url)) {
-                valid.add(url.trim());
+            String trimmed = url.trim();
+            if (sourceRegistry == null || sourceRegistry.isVerified(trimmed)) {
+                valid.add(trimmed);
+            } else {
+                unverified.add(trimmed);
             }
         }
-        return List.copyOf(valid);
     }
 
-    private Confidence resolveConfidence(Confidence requested, List<String> validSources) {
-        if (validSources.isEmpty()) {
-            return Confidence.LOW;
+    private void partitionUnverified(
+            List<String> rawUnverified,
+            SourceRegistry sourceRegistry,
+            Set<String> valid,
+            Set<String> unverified
+    ) {
+        if (rawUnverified == null || rawUnverified.isEmpty()) {
+            return;
         }
-        return requested != null ? requested : Confidence.LOW;
-    }
-
-    private Confidence highestConfidence(Confidence first, Confidence second) {
-        if (first == Confidence.HIGH || second == Confidence.HIGH) {
-            return Confidence.HIGH;
+        for (String url : rawUnverified) {
+            if (SourceRegistry.canonicalize(url) == null) {
+                continue;
+            }
+            String trimmed = url.trim();
+            if (sourceRegistry != null && sourceRegistry.isVerified(trimmed)) {
+                valid.add(trimmed);
+            } else if (!valid.contains(trimmed)) {
+                unverified.add(trimmed);
+            }
         }
-        if (first == Confidence.MEDIUM || second == Confidence.MEDIUM) {
-            return Confidence.MEDIUM;
-        }
-        return Confidence.LOW;
     }
 
     private String normalizeDomain(String rawDomain) {

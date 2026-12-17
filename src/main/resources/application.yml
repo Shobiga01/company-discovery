@@ -9,11 +9,11 @@ spring:
       chat: google-genai
     google:
       genai:
-        api-key: ${GEMINI_API_KEY:}
+        api-key: ${GEMINI_API_KEY:not-configured}
         chat:
           model: gemini-2.5-flash
           temperature: 0.1
-          max-output-tokens: 2500
+          max-output-tokens: 8192
     mcp:
       server:
         name: onboarding-mcp
@@ -39,7 +39,7 @@ app:
   search:
     tavily:
       base-url: https://api.tavily.com
-      api-key: ${TAVILY_API_KEY:}
+      api-key: ${TAVILY_API_KEY:not-configured}
       max-results: 5
       search-depth: basic
       timeout: 10s

@@ -6,9 +6,7 @@ import com.onboarding.mcp.model.EnrichmentResult;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/**
- * Configures the domain-keyed enrichment cache.
- */
+
 @Configuration
 public class CacheConfig {
 

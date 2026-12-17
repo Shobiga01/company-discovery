@@ -1,8 +1,6 @@
 package com.onboarding.mcp.model;
 
-/**
- * High-level industry categories used for company classification.
- */
+
 public enum Industry {
     ADVERTISING_TECHNOLOGY,
     ARTIFICIAL_INTELLIGENCE,

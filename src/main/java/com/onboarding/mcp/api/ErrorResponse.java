@@ -2,9 +2,7 @@ package com.onboarding.mcp.api;
 
 import java.time.Instant;
 
-/**
- * Standard API error payload.
- */
+
 public record ErrorResponse(
         String code,
         String message,

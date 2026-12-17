@@ -2,13 +2,8 @@ package com.onboarding.mcp;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.Arrays;
-import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import org.springframework.ai.tool.ToolCallback;
-import org.springframework.ai.tool.ToolCallbackProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
@@ -22,25 +17,8 @@ class McpServerIntegrationTest {
     @LocalServerPort
     private int port;
 
-    @Autowired
-    private ToolCallbackProvider toolCallbackProvider;
-
     @Test
-    void registersSearchWebAndFetchPageToolCallbacks() {
-        List<String> toolNames = Arrays.stream(toolCallbackProvider.getToolCallbacks())
-                .map(cb -> cb.getToolDefinition().name())
-                .toList();
-
-        assertThat(toolNames).containsExactlyInAnyOrder("resolveWorkDomain", "searchWeb", "fetchPage");
-
-        for (ToolCallback callback : toolCallbackProvider.getToolCallbacks()) {
-            assertThat(callback.getToolDefinition().description()).isNotBlank();
-            assertThat(callback.getToolDefinition().inputSchema()).isNotBlank();
-        }
-    }
-
-    @Test
-    void mcpStreamableEndpointInitializesAndListsTools() {
+    void mcpStreamableEndpointExposesEnrichmentToolsAndHandlesErrorsCleanly() {
         RestClient client = RestClient.builder()
                 .baseUrl("http://localhost:" + port)
                 .build();
@@ -69,35 +47,40 @@ class McpServerIntegrationTest {
 
         String sessionId = initResponse.getHeaders().getFirst("Mcp-Session-Id");
 
-        var notifySpec = client.post()
-                .uri("/mcp")
-                .contentType(MediaType.APPLICATION_JSON)
-                .header(HttpHeaders.ACCEPT, "application/json, text/event-stream");
-        if (sessionId != null && !sessionId.isBlank()) {
-            notifySpec = notifySpec.header("Mcp-Session-Id", sessionId);
-        }
-        notifySpec.body(Map.of("jsonrpc", "2.0", "method", "notifications/initialized"))
-                .retrieve()
-                .toBodilessEntity();
+        mcpPost(client, sessionId, Map.of("jsonrpc", "2.0", "method", "notifications/initialized"));
 
-        var listRequestSpec = client.post()
-                .uri("/mcp")
-                .contentType(MediaType.APPLICATION_JSON)
-                .header(HttpHeaders.ACCEPT, "application/json, text/event-stream");
-        if (sessionId != null && !sessionId.isBlank()) {
-            listRequestSpec = listRequestSpec.header("Mcp-Session-Id", sessionId);
-        }
-
-        ResponseEntity<String> toolsResponse = listRequestSpec
-                .body(Map.of("jsonrpc", "2.0", "id", 2, "method", "tools/list"))
-                .retrieve()
-                .toEntity(String.class);
+        ResponseEntity<String> toolsResponse = mcpPost(
+                client,
+                sessionId,
+                Map.of("jsonrpc", "2.0", "id", 2, "method", "tools/list")
+        );
 
         assertThat(toolsResponse.getStatusCode().is2xxSuccessful()).isTrue();
         assertThat(toolsResponse.getBody())
-                .contains("resolveWorkDomain")
-                .contains("searchWeb")
-                .contains("fetchPage");
+                .contains("enrichCompany")
+                .contains("enrichCompanyByDomain")
+                .doesNotContain("searchWeb")
+                .doesNotContain("fetchPage")
+                .doesNotContain("resolveWorkDomain");
+
+        ResponseEntity<String> callResponse = mcpPost(
+                client,
+                sessionId,
+                Map.of(
+                        "jsonrpc", "2.0",
+                        "id", 3,
+                        "method", "tools/call",
+                        "params", Map.of(
+                                "name", "enrichCompany",
+                                "arguments", Map.of("email", "jane@gmail.com")
+                        )
+                )
+        );
+
+        assertThat(callResponse.getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(callResponse.getBody())
+                .contains("WORK_EMAIL_REQUIRED")
+                .contains("gmail.com");
     }
 
     @Test
@@ -129,5 +112,16 @@ class McpServerIntegrationTest {
                 .toEntity(String.class);
         assertThat(css.getStatusCode().is2xxSuccessful()).isTrue();
         assertThat(css.getBody()).contains(".chat-messages");
+    }
+
+    private ResponseEntity<String> mcpPost(RestClient client, String sessionId, Map<String, Object> body) {
+        var spec = client.post()
+                .uri("/mcp")
+                .contentType(MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.ACCEPT, "application/json, text/event-stream");
+        if (sessionId != null && !sessionId.isBlank()) {
+            spec = spec.header("Mcp-Session-Id", sessionId);
+        }
+        return spec.body(body).retrieve().toEntity(String.class);
     }
 }

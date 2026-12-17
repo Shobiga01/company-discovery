@@ -22,10 +22,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-/**
- * Fetches public web pages safely with hop-by-hop SSRF checks, bounded streaming,
- * Jsoup HTML/JSON-LD extraction, and optional SPA rendering fallback.
- */
+
 @Component
 public class PageFetcher {
 
@@ -90,9 +87,7 @@ public class PageFetcher {
         this.userAgent = userAgent;
     }
 
-    /**
-     * Validates and fetches {@code url}, following safe redirects and returning cleaned {@link PageContent}.
-     */
+
     public PageContent fetch(String url) {
         URI currentUri = ssrfGuard.validateAndNormalize(url);
 

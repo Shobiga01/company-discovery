@@ -12,7 +12,6 @@ import com.onboarding.mcp.config.AiConfig;
 import com.onboarding.mcp.config.AiConfig.EnrichmentPromptResources;
 import com.onboarding.mcp.config.McpToolsProperties;
 import com.onboarding.mcp.fetch.PageFetcher;
-import com.onboarding.mcp.model.Confidence;
 import com.onboarding.mcp.model.EnrichmentResult;
 import com.onboarding.mcp.model.Industry;
 import com.onboarding.mcp.model.ProductType;
@@ -54,7 +53,7 @@ class ToolBasedResearcherTest {
     private final EnrichmentValidator validator = new EnrichmentValidator();
 
     @Test
-    void returnsStructuredResultAndCapturesTraceWhenGeminiResponds() {
+    void returnsStructuredResultWhenGeminiResponds() {
         String validJson = """
                 {
                   "company": {
@@ -80,8 +79,7 @@ class ToolBasedResearcherTest {
                   "evidence": [
                     {
                       "field": "company.description",
-                      "sources": ["https://c1exchange.com/"],
-                      "confidence": "HIGH"
+                      "sources": ["https://c1exchange.com/"]
                     }
                   ]
                 }
@@ -92,12 +90,11 @@ class ToolBasedResearcherTest {
         when(chatModel.call(any(Prompt.class)))
                 .thenReturn(new ChatResponse(List.of(new Generation(new AssistantMessage(validJson)))));
         ChatClient chatClient = aiConfig.chatClient(ChatClient.builder(chatModel));
-        ResearchTraceStore traceStore = new ResearchTraceStore();
 
         ToolBasedResearcher researcher = new ToolBasedResearcher(
                 chatClient, prompts, validationAdvisor,
                 mock(SearchClient.class), mock(PageFetcher.class),
-                validator, properties, "AIza_test_key", traceStore
+                validator, properties, "AIza_test_key"
         );
 
         EnrichmentResult result = researcher.research("c1exchange.com");
@@ -107,9 +104,9 @@ class ToolBasedResearcherTest {
         assertThat(result.company().industry()).isEqualTo(Industry.ADVERTISING_TECHNOLOGY);
         assertThat(result.products()).hasSize(1);
         assertThat(result.products().getFirst().type()).isEqualTo(ProductType.PRODUCT);
-        // Unvisited URL is stripped and confidence downgraded to LOW by EnrichmentValidator
+        // Unvisited URL is moved to unverifiedSources by EnrichmentValidator
         assertThat(result.evidence().getFirst().sources()).isEmpty();
-        assertThat(result.evidence().getFirst().confidence()).isEqualTo(Confidence.LOW);
+        assertThat(result.evidence().getFirst().unverifiedSources()).containsExactly("https://c1exchange.com/");
 
         ArgumentCaptor<Prompt> promptCaptor = ArgumentCaptor.forClass(Prompt.class);
         verify(chatModel, times(1)).call(promptCaptor.capture());
@@ -117,11 +114,6 @@ class ToolBasedResearcherTest {
         assertThat(promptCaptor.getValue().getUserMessage().getText())
                 .contains("c1exchange.com")
                 .contains("JSON Schema");
-
-        ResearchTrace trace = traceStore.findByDomain("c1exchange.com").orElseThrow();
-        assertThat(trace.systemPrompt()).contains("c1exchange.com");
-        assertThat(trace.userPrompt()).contains("JSON Schema");
-        assertThat(trace.rawLlmOutput()).contains("C1X, Inc.");
     }
 
     @Test
@@ -152,21 +144,17 @@ class ToolBasedResearcherTest {
                 .thenReturn(new ChatResponse(List.of(new Generation(new AssistantMessage("{bad json")))))
                 .thenReturn(new ChatResponse(List.of(new Generation(new AssistantMessage(repairedJson)))));
         ChatClient chatClient = aiConfig.chatClient(ChatClient.builder(chatModel));
-        ResearchTraceStore traceStore = new ResearchTraceStore();
 
         ToolBasedResearcher researcher = new ToolBasedResearcher(
                 chatClient, prompts, validationAdvisor,
                 mock(SearchClient.class), mock(PageFetcher.class),
-                validator, properties, "AIza_test_key", traceStore
+                validator, properties, "AIza_test_key"
         );
 
         EnrichmentResult result = researcher.research("c1exchange.com");
 
         assertThat(result.company().name()).isEqualTo("C1X");
         verify(chatModel, times(2)).call(any(Prompt.class));
-        ResearchTrace trace = traceStore.findByDomain("c1exchange.com").orElseThrow();
-        assertThat(trace.rawLlmOutput()).isEqualTo("{bad json");
-        assertThat(trace.repairedRawOutput()).contains("C1X");
     }
 
     @Test
