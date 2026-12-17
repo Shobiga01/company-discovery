@@ -1,0 +1,53 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: onboarding-mcp
+  ai:
+    model:
+      chat: google-genai
+    google:
+      genai:
+        api-key: ${GEMINI_API_KEY:}
+        chat:
+          model: gemini-2.5-flash
+          temperature: 0.1
+          max-output-tokens: 2500
+    mcp:
+      server:
+        name: onboarding-mcp
+        version: 0.1.0
+        protocol: STREAMABLE
+        type: SYNC
+        capabilities:
+          tool: true
+          resource: false
+          prompt: false
+
+app:
+  prompts:
+    location: classpath:/prompts/
+    version: v1
+  limits:
+    max-searches: 6
+    max-fetches: 4
+    request-timeout: 30s
+  cache:
+    ttl: 14d
+    max-size: 1000
+  search:
+    tavily:
+      base-url: https://api.tavily.com
+      api-key: ${TAVILY_API_KEY:}
+      max-results: 5
+      search-depth: basic
+      timeout: 10s
+  fetch:
+    connect-timeout: 5s
+    read-timeout: 10s
+    max-bytes: 1048576
+    max-redirects: 3
+    max-content-chars: 8000
+    max-internal-links: 15
+    user-agent: OnboardingMcpBot/1.0

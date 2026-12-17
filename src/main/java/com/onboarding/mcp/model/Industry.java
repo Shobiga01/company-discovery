@@ -1,0 +1,23 @@
+package com.onboarding.mcp.model;
+
+/**
+ * High-level industry categories used for company classification.
+ */
+public enum Industry {
+    ADVERTISING_TECHNOLOGY,
+    ARTIFICIAL_INTELLIGENCE,
+    CYBERSECURITY,
+    ECOMMERCE_AND_RETAIL,
+    EDUCATION,
+    ENERGY_AND_UTILITIES,
+    FINANCIAL_SERVICES,
+    HEALTHCARE,
+    LOGISTICS_AND_SUPPLY_CHAIN,
+    MANUFACTURING,
+    MEDIA_AND_ENTERTAINMENT,
+    PROFESSIONAL_SERVICES,
+    REAL_ESTATE,
+    SOFTWARE_AND_TECHNOLOGY,
+    TELECOMMUNICATIONS,
+    OTHER
+}
