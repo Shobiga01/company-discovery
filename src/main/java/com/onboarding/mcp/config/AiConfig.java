@@ -1,6 +1,9 @@
 package com.onboarding.mcp.config;
 
 import com.onboarding.mcp.research.LlmEnrichmentOutput;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
@@ -8,6 +11,7 @@ import org.springframework.ai.chat.client.advisor.StructuredOutputValidationAdvi
 import org.springframework.ai.util.JacksonUtils;
 import org.springframework.ai.util.json.schema.JsonSchemaGenerator;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.context.config.annotation.RefreshScope;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
@@ -23,10 +27,26 @@ public class AiConfig {
     public static final int VALIDATION_ADVISOR_ORDER = 100;
 
 
-    public record EnrichmentPromptResources(
-            Resource system,
-            Resource user
-    ) {
+    public static class EnrichmentPromptResources {
+
+        private String system;
+        private String user;
+
+        protected EnrichmentPromptResources() {
+        }
+
+        public EnrichmentPromptResources(String system, String user) {
+            this.system = system;
+            this.user = user;
+        }
+
+        public String system() {
+            return system;
+        }
+
+        public String user() {
+            return user;
+        }
     }
 
     @Bean
@@ -75,10 +95,18 @@ public class AiConfig {
     }
 
     @Bean
+    @RefreshScope
     public EnrichmentPromptResources enrichmentPrompts(
             @Value("${app.prompts.location}enrichment/system.${app.prompts.version}.st") Resource systemPrompt,
             @Value("${app.prompts.location}enrichment/user.${app.prompts.version}.st") Resource userPrompt
     ) {
-        return new EnrichmentPromptResources(systemPrompt, userPrompt);
+        try {
+            return new EnrichmentPromptResources(
+                    systemPrompt.getContentAsString(StandardCharsets.UTF_8),
+                    userPrompt.getContentAsString(StandardCharsets.UTF_8)
+            );
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Failed to load enrichment prompt templates", ex);
+        }
     }
 }

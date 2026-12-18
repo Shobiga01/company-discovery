@@ -4,6 +4,12 @@ server:
 spring:
   application:
     name: onboarding-mcp
+  cloud:
+    gcp:
+      core:
+        enabled: ${GCS_PROMPTS_ENABLED:false}
+      storage:
+        enabled: ${GCS_PROMPTS_ENABLED:false}
   ai:
     model:
       chat: google-genai
@@ -27,8 +33,9 @@ spring:
 
 app:
   prompts:
-    location: classpath:/prompts/
-    version: v1
+    location: ${PROMPTS_LOCATION:classpath:/prompts/}
+    version: ${PROMPTS_VERSION:v1}
+    gcs-endpoint: ${STORAGE_EMULATOR_HOST:}
   limits:
     max-searches: 6
     max-fetches: 4
@@ -51,3 +58,9 @@ app:
     max-content-chars: 8000
     max-internal-links: 15
     user-agent: OnboardingMcpBot/1.0
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,refresh

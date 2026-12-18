@@ -1,0 +1,8 @@
+services:
+  fake-gcs-server:
+    build:
+      context: ./fake-gcs
+      dockerfile: Dockerfile
+    container_name: onboarding-fake-gcs
+    ports:
+      - "4443:4443"

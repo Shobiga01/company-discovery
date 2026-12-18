@@ -1,0 +1,13 @@
+spring:
+  cloud:
+    gcp:
+      core:
+        enabled: true
+      storage:
+        enabled: true
+      project-id: ${GCP_PROJECT_ID:local-dev}
+
+app:
+  prompts:
+    location: ${PROMPTS_LOCATION:gs://onboarding-prompts/}
+    gcs-endpoint: ${STORAGE_EMULATOR_HOST:http://localhost:4443}
